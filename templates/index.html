@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HARMATTAN-HUB</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a0f;--panel:#0e131b;--b:#232b38;--t:#e8ecf1;--m:#8b96a8;--o:#f77f00;--c:#2fd9d0;--g:#12a150;--r:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:'IBM Plex Mono',monospace}
+.top{padding:18px 24px;border-bottom:1px solid var(--b);background:var(--panel);display:flex;justify-content:space-between;align-items:center}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:.06em}.brand span{color:var(--o)}
+.main{max-width:1000px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:18px}
+.card h2{margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:16px}
+.card p{margin:0 0 12px;color:var(--m);font-size:12px}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--m);margin-right:6px}
+.led.on{background:var(--g);box-shadow:0 0 8px var(--g)}.led.off{background:var(--r)}
+a.btn,button{display:inline-block;padding:8px 14px;border:1px solid var(--o);color:var(--o);background:transparent;border-radius:6px;text-decoration:none;font-size:12px;font-family:inherit;cursor:pointer;margin-right:6px}
+a.btn:hover,button:hover{background:var(--o);color:#1a0d00}
+.panel{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:11px;color:var(--m);margin:10px 0 4px}
+input{width:100%;padding:9px 11px;background:var(--bg);border:1px solid var(--b);border-radius:6px;color:var(--t);font-family:inherit}
+h1{font-family:'Space Grotesk',sans-serif;font-size:22px}
+.meta{color:var(--m);font-size:12px}
+</style>
+<script>window.HUB_TOKEN={{ token|tojson }};</script>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><span>◆</span> HARMATTAN-HUB <small style="color:var(--m);font-weight:400">v{{ version }}</small></div>
+  <div class="meta" id="clock"></div>
+</div>
+<div class="main">
+  <h1>Suite unifiée</h1>
+  <p class="meta">Panneau de contrôle · health-check · alertes Telegram/Discord</p>
+  <div class="grid" id="cards"></div>
+
+  <div class="panel">
+    <h2 style="font-family:Space Grotesk;margin-top:0">Alertes</h2>
+    <p class="meta">Config partagée : les outils peuvent POSTer vers <code>/api/alert</code></p>
+    <label>Telegram bot token</label>
+    <input id="tg-token" placeholder="123456:ABC…">
+    <label>Telegram chat id</label>
+    <input id="tg-chat" placeholder="-100…">
+    <label>Discord webhook URL</label>
+    <input id="dc-wh" placeholder="https://discord.com/api/webhooks/…">
+    <div style="margin-top:12px">
+      <button id="btn-save">Enregistrer</button>
+      <button id="btn-test">Test alerte</button>
+    </div>
+    <p class="meta" id="cfg-msg" style="margin-top:10px"></p>
+  </div>
+</div>
+<script>
+const T=window.HUB_TOKEN||'';
+async function api(p,o={}){const h={'Content-Type':'application/json','X-Hub-Token':T,...(o.headers||{})};const r=await fetch(p,{...o,headers:h});return r.json()}
+async function refresh(){
+  const d=await api('/api/status');
+  document.getElementById('cards').innerHTML=(d.services||[]).map(s=>`
+    <div class="card">
+      <h2><span class="led ${s.ok?'on':'off'}"></span>${s.name}</h2>
+      <p>${s.ok?('UP'+(s.version?' · v'+s.version:'')):(s.error||'DOWN')}</p>
+      <a class="btn" href="${s.url}" target="_blank">Ouvrir</a>
+    </div>`).join('');
+}
+document.getElementById('btn-save').onclick=async()=>{
+  const r=await api('/api/config',{method:'POST',body:JSON.stringify({
+    telegram_bot_token:document.getElementById('tg-token').value.trim(),
+    telegram_chat_id:document.getElementById('tg-chat').value.trim(),
+    discord_webhook:document.getElementById('dc-wh').value.trim(),
+    enabled:true,ingest_token:T
+  })});
+  document.getElementById('cfg-msg').textContent=r.ok?'Config enregistrée':'Erreur';
+};
+document.getElementById('btn-test').onclick=async()=>{
+  const r=await api('/api/alert/test',{method:'POST',body:'{}'});
+  document.getElementById('cfg-msg').textContent=JSON.stringify(r);
+};
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleString(),1000);
+refresh();setInterval(refresh,8000);
+</script>
+</body>
+</html>
