@@ -6,24 +6,36 @@
 <title>HARMATTAN-HUB</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070a0f;--panel:#0e131b;--b:#232b38;--t:#e8ecf1;--m:#8b96a8;--o:#f77f00;--c:#2fd9d0;--g:#12a150;--r:#ef4444}
+:root{--bg:#070a0f;--panel:#0e131b;--b:#232b38;--t:#e8ecf1;--m:#8b96a8;--o:#f77f00;--c:#2fd9d0;--g:#12a150;--r:#ef4444;--v:#a78bfa}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:'IBM Plex Mono',monospace}
-.top{padding:18px 24px;border-bottom:1px solid var(--b);background:var(--panel);display:flex;justify-content:space-between;align-items:center}
+.top{padding:18px 24px;border-bottom:1px solid var(--b);background:var(--panel);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:.06em}.brand span{color:var(--o)}
-.main{max-width:1000px;margin:0 auto;padding:24px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px}
-.card{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:18px}
+.main{max-width:1100px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:18px;transition:border-color .2s}
+.card.core{border-color:rgba(247,127,0,.35)}
 .card h2{margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:16px}
-.card p{margin:0 0 12px;color:var(--m);font-size:12px}
+.card p{margin:0 0 10px;color:var(--m);font-size:12px}
+.card .desc{font-size:11px;color:var(--m);margin-bottom:12px;min-height:28px}
 .led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--m);margin-right:6px}
 .led.on{background:var(--g);box-shadow:0 0 8px var(--g)}.led.off{background:var(--r)}
-a.btn,button{display:inline-block;padding:8px 14px;border:1px solid var(--o);color:var(--o);background:transparent;border-radius:6px;text-decoration:none;font-size:12px;font-family:inherit;cursor:pointer;margin-right:6px}
+a.btn,button{display:inline-block;padding:8px 12px;border:1px solid var(--o);color:var(--o);background:transparent;border-radius:6px;text-decoration:none;font-size:11px;font-family:inherit;cursor:pointer;margin:0 6px 6px 0}
+a.btn.ghost,button.ghost{border-color:var(--b);color:var(--m)}
 a.btn:hover,button:hover{background:var(--o);color:#1a0d00}
+a.btn.ghost:hover,button.ghost:hover{background:var(--b);color:var(--t)}
 .panel{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:18px;margin-bottom:14px}
 label{display:block;font-size:11px;color:var(--m);margin:10px 0 4px}
 input{width:100%;padding:9px 11px;background:var(--bg);border:1px solid var(--b);border-radius:6px;color:var(--t);font-family:inherit}
-h1{font-family:'Space Grotesk',sans-serif;font-size:22px}
+h1{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 6px}
 .meta{color:var(--m);font-size:12px}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 18px}
+.pill{padding:8px 14px;border-radius:999px;border:1px solid var(--b);background:var(--panel);font-size:12px}
+.pill.ok{border-color:var(--g);color:var(--g)}
+.pill.bad{border-color:var(--r);color:var(--r)}
+.pill.warn{border-color:var(--o);color:var(--o)}
+.links{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.badge{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(47,217,208,.12);color:var(--c);margin-left:6px}
+.port{color:var(--m);font-size:11px}
 </style>
 <script>window.HUB_TOKEN={{ token|tojson }};</script>
 </head>
@@ -34,7 +46,32 @@ h1{font-family:'Space Grotesk',sans-serif;font-size:22px}
 </div>
 <div class="main">
   <h1>Suite unifiée</h1>
-  <p class="meta">Panneau de contrôle · health-check · alertes Telegram/Discord</p>
+  <p class="meta">Health-check · deep links · scan chaîne · alertes Telegram/Discord</p>
+
+  <div class="summary" id="summary">
+    <span class="pill" id="pill-suite">Suite …</span>
+    <span class="pill" id="pill-count">— / —</span>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2 style="font-family:Space Grotesk;margin:0 0 8px;font-size:15px">Actions rapides</h2>
+    <button id="btn-refresh">↻ Rafraîchir</button>
+    <button id="btn-scan-suite" title="Lance Scan maison full-chain sur Network">⚡ Scan maison (Network)</button>
+    <button id="btn-mission" title="Mission bout-en-bout Network → Sahel (+ PT si eng_id)">🚀 Mission suite</button>
+    <input id="mission-eng" placeholder="PT eng_id (opt)" style="width:110px;padding:8px;background:var(--bg);border:1px solid var(--b);border-radius:6px;color:var(--t);font-family:inherit;font-size:11px">
+    <select id="mission-profile" style="padding:8px;background:var(--bg);border:1px solid var(--b);border-radius:6px;color:var(--t);font-family:inherit;font-size:11px">
+      <option value="quick">PT quick</option>
+      <option value="standard" selected>PT standard</option>
+      <option value="light">PT light RAM</option>
+      <option value="deep">PT deep</option>
+    </select>
+    <a class="btn ghost" href="http://127.0.0.1:8088" target="_blank">Network</a>
+    <a class="btn ghost" href="http://127.0.0.1:8099" target="_blank">Sahel</a>
+    <a class="btn ghost" href="http://127.0.0.1:8100/#pipeline" target="_blank">Cortex</a>
+    <a class="btn ghost" href="http://127.0.0.1:8090" target="_blank">PT</a>
+    <p class="meta" id="action-msg" style="margin-top:10px"></p>
+  </div>
+
   <div class="grid" id="cards"></div>
 
   <div class="panel">
@@ -48,23 +85,62 @@ h1{font-family:'Space Grotesk',sans-serif;font-size:22px}
     <input id="dc-wh" placeholder="https://discord.com/api/webhooks/…">
     <div style="margin-top:12px">
       <button id="btn-save">Enregistrer</button>
-      <button id="btn-test">Test alerte</button>
+      <button id="btn-test" class="ghost">Test alerte</button>
     </div>
     <p class="meta" id="cfg-msg" style="margin-top:10px"></p>
   </div>
 </div>
 <script>
 const T=window.HUB_TOKEN||'';
+const CORE=new Set(['network','sahel','cortex']);
 async function api(p,o={}){const h={'Content-Type':'application/json','X-Hub-Token':T,...(o.headers||{})};const r=await fetch(p,{...o,headers:h});return r.json()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function refresh(){
   const d=await api('/api/status');
-  document.getElementById('cards').innerHTML=(d.services||[]).map(s=>`
-    <div class="card">
-      <h2><span class="led ${s.ok?'on':'off'}"></span>${s.name}</h2>
-      <p>${s.ok?('UP'+(s.version?' · v'+s.version:'')):(s.error||'DOWN')}</p>
-      <a class="btn" href="${s.url}" target="_blank">Ouvrir</a>
-    </div>`).join('');
+  const sum=d.summary||{};
+  const pill=document.getElementById('pill-suite');
+  const cnt=document.getElementById('pill-count');
+  if(sum.suite_ok){pill.textContent='Suite cœur OK';pill.className='pill ok'}
+  else if((sum.core_up||0)>0){pill.textContent='Suite partielle';pill.className='pill warn'}
+  else{pill.textContent='Suite down';pill.className='pill bad'}
+  cnt.textContent=`Cœur ${sum.core_up||0}/${sum.core_total||3} · Total ${sum.up||0}/${sum.total||0}`;
+  document.getElementById('cards').innerHTML=(d.services||[]).map(s=>{
+    const links=(s.links||[]).map(l=>`<a class="btn ghost" href="${esc(s.url)}${esc(l.path||'')}" target="_blank">${esc(l.label)}</a>`).join('');
+    return `<div class="card ${CORE.has(s.id)?'core':''}">
+      <h2><span class="led ${s.ok?'on':'off'}"></span>${esc(s.name)}
+        ${CORE.has(s.id)?'<span class="badge">cœur</span>':''}
+      </h2>
+      <p class="desc">${esc(s.desc||'')}</p>
+      <p>${s.ok?('UP'+(s.version?' · v'+esc(s.version):'')):(esc(s.error)||'DOWN')}
+        <span class="port"> · :${esc(s.port||'')}</span></p>
+      <a class="btn" href="${esc(s.url)}" target="_blank">Ouvrir</a>
+      <div class="links">${links}</div>
+    </div>`;
+  }).join('');
 }
+document.getElementById('btn-refresh').onclick=()=>refresh();
+document.getElementById('btn-scan-suite').onclick=async()=>{
+  const msg=document.getElementById('action-msg');
+  msg.textContent='Lancement scan maison…';
+  try{
+    const r=await api('/api/scan-suite',{method:'POST',body:'{}'});
+    msg.textContent=r.ok
+      ?('Scan lancé · job '+(r.network?.job_id||'sync')+' — ouvre Network pour la barre de progression')
+      :(r.error||JSON.stringify(r.network||r));
+  }catch(e){msg.textContent=String(e)}
+};
+document.getElementById('btn-mission').onclick=async()=>{
+  const msg=document.getElementById('action-msg');
+  msg.textContent='Mission suite en cours…';
+  const eng=document.getElementById('mission-eng').value.trim();
+  const profile=document.getElementById('mission-profile').value;
+  try{
+    const body={notify:true,pt_profile:profile};
+    if(eng) body.pt_engagement_id=parseInt(eng,10);
+    const r=await api('/api/mission',{method:'POST',body:JSON.stringify(body)});
+    msg.textContent=JSON.stringify({ok:r.ok,network:r.network_ok,pt:r.pt_ok||r.pt_skipped,steps:Object.keys(r.steps||{})});
+  }catch(e){msg.textContent=String(e)}
+};
 document.getElementById('btn-save').onclick=async()=>{
   const r=await api('/api/config',{method:'POST',body:JSON.stringify({
     telegram_bot_token:document.getElementById('tg-token').value.trim(),
